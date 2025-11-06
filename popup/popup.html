@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GM-Scraper</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-top">
+        <h1>🗺️ GM-Scraper</h1>
+        <div class="badge" id="totalBadge">0 places</div>
+      </div>
+      <p class="subtitle">Google Maps Data Extractor Pro</p>
+    </header>
+
+    <!-- Controls -->
+    <section class="controls">
+      <div class="control-row">
+        <button id="scrapeBtn" class="btn btn-primary" title="Scrape current page">
+          <span class="icon">⚡</span> Scrape Current
+        </button>
+        <button id="toggleAutoBtn" class="btn btn-secondary" title="Toggle auto-scraping">
+          <span class="icon">🔄</span> <span id="autoText">Auto: OFF</span>
+        </button>
+      </div>
+      
+      <div class="stats-row">
+        <div class="stat-item">
+          <span class="stat-label">Last Scraped:</span>
+          <span class="stat-value" id="lastScraped">Never</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Page:</span>
+          <span class="stat-value" id="pageType">Unknown</span>
+        </div>
+      </div>
+      
+      <!-- Google Maps Filter Detection -->
+      <div id="mapsFilterStatus" class="maps-filter-status" style="display: none;">
+        <span class="filter-status-icon">🔍</span>
+        <span class="filter-status-text">Google Maps filters detected</span>
+        <span id="mapsFilterDetails" class="filter-status-details"></span>
+      </div>
+    </section>
+
+    <!-- Search & Filter -->
+    <section class="search-section">
+      <div class="search-bar">
+        <input 
+          type="text" 
+          id="searchInput" 
+          placeholder="Search by name, address, category, phone..." 
+          class="search-input"
+        >
+        <button id="clearSearchBtn" class="btn-icon" title="Clear search">✕</button>
+      </div>
+      
+      <button id="toggleFiltersBtn" class="btn-text">
+        <span id="filterIcon">▼</span> Advanced Filters
+      </button>
+      
+      <div id="filterPanel" class="filter-panel" style="display: none;">
+        <div class="filter-group">
+          <label>Category:</label>
+          <input type="text" id="filterCategory" placeholder="e.g., Restaurant, Cafe">
+        </div>
+        
+        <div class="filter-group">
+          <label>Municipality/City:</label>
+          <input type="text" id="filterCity" placeholder="e.g., Vasco da Gama">
+        </div>
+        
+        <div class="filter-group">
+          <label>Rating:</label>
+          <div class="filter-row">
+            <input type="number" id="filterRatingMin" placeholder="Min" min="0" max="5" step="0.1">
+            <span>to</span>
+            <input type="number" id="filterRatingMax" placeholder="Max" min="0" max="5" step="0.1">
+          </div>
+        </div>
+        
+        <div class="filter-group">
+          <label>Status:</label>
+          <div class="checkbox-group">
+            <label>
+              <input type="checkbox" id="filterHasWebsite"> Has Website
+            </label>
+            <label>
+              <input type="checkbox" id="filterHasPhone"> Has Phone
+            </label>
+            <label>
+              <input type="checkbox" id="filterClaimed"> Claimed
+            </label>
+            <label>
+              <input type="checkbox" id="filterHasAirBnB"> Has AirBnB
+            </label>
+          </div>
+        </div>
+        
+        <div class="filter-actions">
+          <button id="applyFiltersBtn" class="btn btn-primary btn-sm">Apply Filters</button>
+          <button id="clearFiltersBtn" class="btn btn-secondary btn-sm">Clear All</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action Bar -->
+    <section class="action-bar">
+      <div class="action-left">
+        <span id="resultCount">0 results</span>
+      </div>
+      <div class="action-right">
+        <button id="exportCsvBtn" class="btn btn-sm" title="Export as CSV">
+          📊 CSV
+        </button>
+        <button id="exportJsonBtn" class="btn btn-sm" title="Export as JSON">
+          📄 JSON
+        </button>
+        <button id="clearDataBtn" class="btn btn-sm btn-danger" title="Clear all data">
+          🗑️ Clear
+        </button>
+      </div>
+    </section>
+
+    <!-- Data Table -->
+    <section class="data-section">
+      <div id="loadingMsg" class="message">Loading data...</div>
+      <div id="emptyMsg" class="message" style="display: none;">
+        No data yet. Visit Google Maps and click "Scrape Current" to get started!
+      </div>
+      
+      <div id="tableContainer" class="table-container" style="display: none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="selectAll"></th>
+              <th>Name</th>
+              <th>Rating</th>
+              <th>Category</th>
+              <th>Phone</th>
+              <th>City</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <!-- Populated by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      
+      <div id="pagination" class="pagination" style="display: none;">
+        <button id="prevPageBtn" class="btn btn-sm">← Prev</button>
+        <span id="pageInfo">Page 1 of 1</span>
+        <button id="nextPageBtn" class="btn btn-sm">Next →</button>
+      </div>
+    </section>
+
+    <!-- Detail Drawer (Modal) -->
+    <div id="detailDrawer" class="drawer" style="display: none;">
+      <div class="drawer-content">
+        <div class="drawer-header">
+          <h2 id="detailName">Business Details</h2>
+          <button id="closeDrawerBtn" class="btn-icon">✕</button>
+        </div>
+        
+        <div class="drawer-body" id="detailBody">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

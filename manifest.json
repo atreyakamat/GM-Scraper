@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "GM-Scraper - Google Maps Data Extractor Pro",
+  "version": "1.0.0",
+  "description": "Extract comprehensive Google Maps business data including AirBnB links, social media, coordinates, and metadata. Queryable, exportable, and persistent.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "downloads",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://www.google.com/maps/*"
+  ],
+  "background": {
+    "service_worker": "background/service_worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.google.com/maps/*"],
+      "js": [
+        "content/utils/regex.js",
+        "content/utils/extractors.js",
+        "content/utils/mapsParser.js",
+        "content/content_script.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "assets/icons/16.png",
+      "48": "assets/icons/48.png",
+      "128": "assets/icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icons/16.png",
+    "48": "assets/icons/48.png",
+    "128": "assets/icons/128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["assets/*"],
+      "matches": ["https://www.google.com/*"]
+    }
+  ]
+}

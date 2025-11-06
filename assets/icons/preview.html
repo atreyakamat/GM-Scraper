@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Icon Preview</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 40px;
+            background: #f5f5f5;
+        }
+        .icon-container {
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .icon-box {
+            text-align: center;
+        }
+        .icon-box h3 {
+            margin-top: 10px;
+            color: #333;
+        }
+        img {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 8px;
+            background: white;
+        }
+        .note {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 4px;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <h1>GM-Scraper Icon Preview</h1>
+    
+    <div class="icon-container">
+        <div class="icon-box">
+            <img src="128.svg" width="128" height="128">
+            <h3>128×128 (Main)</h3>
+        </div>
+        <div class="icon-box">
+            <img src="128.svg" width="48" height="48">
+            <h3>48×48 (Extension)</h3>
+        </div>
+        <div class="icon-box">
+            <img src="128.svg" width="16" height="16">
+            <h3>16×16 (Favicon)</h3>
+        </div>
+    </div>
+    
+    <div class="note">
+        <strong>⚠️ Action Required:</strong><br>
+        To complete the extension setup, convert 128.svg to PNG files:<br>
+        <ul>
+            <li>16.png (16×16 pixels)</li>
+            <li>48.png (48×48 pixels)</li>
+            <li>128.png (128×128 pixels)</li>
+        </ul>
+        Use ImageMagick, Inkscape, or an online converter like <a href="https://cloudconvert.com/svg-to-png" target="_blank">CloudConvert</a>.
+    </div>
+</body>
+</html>

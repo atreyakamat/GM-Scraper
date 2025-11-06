@@ -1,0 +1,38 @@
+{
+  "name": "gm-scraper",
+  "version": "1.0.0",
+  "description": "Google Maps Data Extractor Pro - Chrome Extension for comprehensive business metadata scraping including AirBnB links, social media, and complete business intelligence",
+  "main": "background/service_worker.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "eslint content/ background/ popup/",
+    "build": "npm run build:zip",
+    "build:zip": "powershell Compress-Archive -Path ./* -DestinationPath ./gm-scraper-v1.0.0.zip -Force",
+    "icons": "node assets/icons/create-placeholders.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/atreyakamat/GM-Scraper.git"
+  },
+  "keywords": [
+    "google-maps",
+    "scraper",
+    "chrome-extension",
+    "data-extraction",
+    "business-intelligence",
+    "airbnb",
+    "social-media",
+    "lead-generation",
+    "crm",
+    "manifest-v3"
+  ],
+  "author": "Atreya Kamat",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/atreyakamat/GM-Scraper/issues"
+  },
+  "homepage": "https://github.com/atreyakamat/GM-Scraper#readme",
+  "devDependencies": {
+    "eslint": "^8.0.0"
+  }
+}
