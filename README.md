@@ -17,6 +17,7 @@
 - **Session Tracking**: Scrape timestamp, source type, session ID
 
 ### Smart Scraping
+- ✅ **Bulk Scrape mode** - Scrape ALL results with infinite scroll (automated scrolling through search results)
 - ✅ **Auto-scrape mode** with MutationObserver for real-time data collection
 - ✅ **Manual scraping** of current page (detail or search results)
 - ✅ **Intelligent deduplication** based on Place ID, CID, or Maps URL
@@ -27,7 +28,9 @@
 
 ### Powerful UI Dashboard
 - 🔍 **Fuzzy search** across all fields (name, address, phone, category, domain)
+- 🚀 **Bulk Scrape Results** button for high-volume automated data collection
 - 🎛️ **Advanced filters**: Category, city, rating range, status flags (website, phone, claimed, AirBnB)
+- 🏨 **Special No Website Filter**: Quick toggle to find Hotels, Restaurants, and Cafes without websites
 - 📊 **Sortable table view** with pagination (10 items per page)
 - 👁️ **Detail drawer** for full business metadata view
 - 📈 **Live statistics**: Total places, last scraped time, quick stats
