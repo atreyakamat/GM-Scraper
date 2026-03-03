@@ -34,13 +34,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       break;
       
     case 'EXPORT_CSV':
-      exportAsCSV(message.data, message.filename || 'gm-scraper-export.csv');
-      sendResponse({ success: true });
+      try {
+        exportAsCSV(message.data, message.filename || 'gm-scraper-export.csv');
+        sendResponse({ success: true });
+      } catch (error) {
+        console.error('CSV export error:', error);
+        sendResponse({ success: false, error: error.message });
+      }
       break;
       
     case 'EXPORT_JSON':
-      exportAsJSON(message.data, message.filename || 'gm-scraper-export.json');
-      sendResponse({ success: true });
+      try {
+        exportAsJSON(message.data, message.filename || 'gm-scraper-export.json');
+        sendResponse({ success: true });
+      } catch (error) {
+        console.error('JSON export error:', error);
+        sendResponse({ success: false, error: error.message });
+      }
       break;
       
     case 'GET_STATS':
@@ -180,22 +190,31 @@ function exportAsJSON(data, filename) {
  * Trigger file download
  */
 function downloadFile(content, filename, mimeType) {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  
-  chrome.downloads.download({
-    url: url,
-    filename: filename,
-    saveAs: true
-  }, (downloadId) => {
-    if (chrome.runtime.lastError) {
-      console.error('Download error:', chrome.runtime.lastError);
-    } else {
-      console.log('Download started:', downloadId);
-      // Clean up the blob URL after a delay
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-  });
+  try {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    
+    console.log(`Attempting to download: ${filename} (${blob.size} bytes)`);
+    
+    chrome.downloads.download({
+      url: url,
+      filename: filename,
+      saveAs: true,
+      conflictAction: 'uniquify'
+    }, (downloadId) => {
+      if (chrome.runtime.lastError) {
+        console.error('Download error:', chrome.runtime.lastError);
+        throw new Error(chrome.runtime.lastError.message);
+      } else {
+        console.log('✅ Download started successfully:', downloadId);
+        // Clean up the blob URL after a delay
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+    });
+  } catch (error) {
+    console.error('Error in downloadFile:', error);
+    throw error;
+  }
 }
 
 /**

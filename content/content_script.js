@@ -7,6 +7,8 @@
 const parser = new MapsParser();
 let isScrapingActive = false;
 let scrapedPlaces = new Set(); // Track scraped URLs to avoid duplicates
+let isBulkScraping = false;
+let bulkScrapeProgress = { total: 0, scraped: 0, isComplete: false };
 
 console.log('GM-Scraper: Content script loaded on', window.location.href);
 
@@ -142,6 +144,121 @@ function autoScrape() {
 }
 
 /**
+ * Bulk scrape all results with infinite scroll
+ * This will scroll through all Google Maps results and scrape everything
+ */
+async function startBulkScrape() {
+  if (isBulkScraping) {
+    console.log('GM-Scraper: Bulk scrape already in progress');
+    return { success: false, message: 'Bulk scrape already in progress' };
+  }
+  
+  const pageType = parser.detectPageType();
+  if (pageType !== 'search') {
+    return { success: false, message: 'Bulk scrape only works on search results pages' };
+  }
+  
+  console.log('🚀 GM-Scraper: Starting bulk scrape with infinite scroll...');
+  isBulkScraping = true;
+  bulkScrapeProgress = { total: 0, scraped: 0, isComplete: false };
+  
+  // Get the scrollable results container
+  const scrollContainer = document.querySelector('[role="feed"]') || 
+                         document.querySelector('div[class*="section-scrollbox"]') ||
+                         document.querySelector('[aria-label*="Results"]');
+  
+  if (!scrollContainer) {
+    console.error('GM-Scraper: Could not find scrollable results container');
+    isBulkScraping = false;
+    return { success: false, message: 'Could not find results container' };
+  }
+  
+  let previousHeight = 0;
+  let stableCount = 0;
+  let totalScraped = 0;
+  const MAX_STABLE_CHECKS = 3; // Consider complete after 3 checks with no new results
+  
+  while (stableCount < MAX_STABLE_CHECKS && isBulkScraping) {
+    // Scrape current visible results
+    const scrapedCount = scrapeListResults();
+    totalScraped += scrapedCount;
+    
+    console.log(`📊 GM-Scraper: Scraped ${scrapedCount} places (Total: ${totalScraped})`);
+    
+    // Notify popup of progress
+    chrome.runtime.sendMessage({
+      type: 'BULK_SCRAPE_PROGRESS',
+      data: {
+        scraped: totalScraped,
+        isScrolling: true
+      }
+    });
+    
+    // Scroll to bottom
+    const currentHeight = scrollContainer.scrollHeight;
+    scrollContainer.scrollTo(0, currentHeight);
+    
+    // Wait for new content to load
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    
+    // Check if new content was loaded
+    if (scrollContainer.scrollHeight === currentHeight || currentHeight === previousHeight) {
+      stableCount++;
+      console.log(`⏸️ GM-Scraper: No new results (${stableCount}/${MAX_STABLE_CHECKS})`);
+    } else {
+      stableCount = 0; // Reset if new content loaded
+    }
+    
+    previousHeight = currentHeight;
+    
+    // Safety check: Don't scrape forever
+    if (totalScraped > 10000) {
+      console.warn('GM-Scraper: Reached safety limit of 10,000 results');
+      break;
+    }
+  }
+  
+  // Final scrape to catch any remaining
+  const finalCount = scrapeListResults();
+  totalScraped += finalCount;
+  
+  isBulkScraping = false;
+  bulkScrapeProgress = { total: totalScraped, scraped: totalScraped, isComplete: true };
+  
+  console.log(`✅ GM-Scraper: Bulk scrape complete! Total scraped: ${totalScraped}`);
+  
+  // Notify popup of completion
+  chrome.runtime.sendMessage({
+    type: 'BULK_SCRAPE_COMPLETE',
+    data: {
+      total: totalScraped,
+      isComplete: true
+    }
+  });
+  
+  return { success: true, total: totalScraped };
+}
+
+/**
+ * Stop bulk scraping
+ */
+function stopBulkScrape() {
+  console.log('🛑 GM-Scraper: Stopping bulk scrape...');
+  isBulkScraping = false;
+  return { success: true, message: 'Bulk scrape stopped' };
+}
+
+/**
+ * Get bulk scrape progress
+ */
+function getBulkScrapeProgress() {
+  return {
+    isBulkScraping,
+    ...bulkScrapeProgress
+  };
+}
+
+/**
  * Set up MutationObserver to detect new content
  */
 function setupObserver() {
@@ -205,6 +322,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       
       sendResponse({ success: true, count, pageType });
+      break;
+      
+    case 'START_BULK_SCRAPE':
+      // Start bulk scraping (async)
+      startBulkScrape().then(result => {
+        sendResponse(result);
+      }).catch(error => {
+        sendResponse({ success: false, error: error.message });
+      });
+      return true; // Keep channel open for async
+      
+    case 'STOP_BULK_SCRAPE':
+      const stopResult = stopBulkScrape();
+      sendResponse(stopResult);
+      break;
+      
+    case 'GET_BULK_SCRAPE_PROGRESS':
+      const progress = getBulkScrapeProgress();
+      sendResponse(progress);
       break;
       
     case 'TOGGLE_AUTO_SCRAPE':
