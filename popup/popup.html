@@ -28,6 +28,23 @@
         </button>
       </div>
       
+      <div class="control-row">
+        <button id="bulkScrapeBtn" class="btn btn-bulk" title="Scrape all results with infinite scroll">
+          <span class="icon">🚀</span> <span id="bulkText">Scrape All Results</span>
+        </button>
+      </div>
+      
+      <!-- Bulk Scrape Progress -->
+      <div id="bulkProgress" class="bulk-progress" style="display: none;">
+        <div class="progress-bar-container">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+        <div class="progress-text">
+          <span id="progressText">Scraping...</span>
+          <button id="stopBulkBtn" class="btn-stop">⏹ Stop</button>
+        </div>
+      </div>
+      
       <div class="stats-row">
         <div class="stat-item">
           <span class="stat-label">Last Scraped:</span>
@@ -97,6 +114,9 @@
             </label>
             <label>
               <input type="checkbox" id="filterHasAirBnB"> Has AirBnB
+            </label>
+            <label>
+              <input type="checkbox" id="filterNoWebsiteSpecial"> No Website (Hotels/Restaurants/Cafes)
             </label>
           </div>
         </div>

@@ -19,6 +19,12 @@ const elements = {
   scrapeBtn: document.getElementById('scrapeBtn'),
   toggleAutoBtn: document.getElementById('toggleAutoBtn'),
   autoText: document.getElementById('autoText'),
+  bulkScrapeBtn: document.getElementById('bulkScrapeBtn'),
+  bulkText: document.getElementById('bulkText'),
+  bulkProgress: document.getElementById('bulkProgress'),
+  progressBar: document.getElementById('progressBar'),
+  progressText: document.getElementById('progressText'),
+  stopBulkBtn: document.getElementById('stopBulkBtn'),
   searchInput: document.getElementById('searchInput'),
   clearSearchBtn: document.getElementById('clearSearchBtn'),
   toggleFiltersBtn: document.getElementById('toggleFiltersBtn'),
@@ -71,6 +77,8 @@ function setupEventListeners() {
   // Controls
   elements.scrapeBtn.addEventListener('click', handleScrape);
   elements.toggleAutoBtn.addEventListener('click', handleToggleAutoScrape);
+  elements.bulkScrapeBtn.addEventListener('click', handleBulkScrape);
+  elements.stopBulkBtn.addEventListener('click', handleStopBulkScrape);
   
   // Search
   elements.searchInput.addEventListener('input', handleSearch);
@@ -437,7 +445,10 @@ function applyFilters() {
   const hasPhone = document.getElementById('filterHasPhone').checked;
   const claimed = document.getElementById('filterClaimed').checked;
   const hasAirBnB = document.getElementById('filterHasAirBnB').checked;
+  const noWebsiteSpecial = document.getElementById('filterNoWebsiteSpecial').checked;
   
+  const specialKeywords = ['hotel', 'restaurant', 'cafe', 'coffee shop', 'inn', 'lodging', 'resort', 'diner', 'eatery', 'bistro'];
+
   filteredPlaces = allPlaces.filter(place => {
     // Category filter
     if (category && !place.categories?.some(cat => cat.toLowerCase().includes(category))) {
@@ -459,6 +470,16 @@ function applyFilters() {
     if (hasPhone && !place.phone) return false;
     if (claimed && !place.claimed) return false;
     if (hasAirBnB && !place.socialMedias?.airbnb) return false;
+
+    // Special Filter: No Website (Hotels/Restaurants/Cafes)
+    if (noWebsiteSpecial) {
+      const hasSpecialCategory = place.categories?.some(cat => 
+        specialKeywords.some(keyword => cat.toLowerCase().includes(keyword))
+      );
+      if (place.website || !hasSpecialCategory) {
+        return false;
+      }
+    }
     
     return true;
   });
@@ -479,6 +500,7 @@ function clearFilters() {
   document.getElementById('filterHasPhone').checked = false;
   document.getElementById('filterClaimed').checked = false;
   document.getElementById('filterHasAirBnB').checked = false;
+  document.getElementById('filterNoWebsiteSpecial').checked = false;
   
   filteredPlaces = [...allPlaces];
   currentPage = 1;
@@ -570,6 +592,109 @@ async function handleToggleAutoScrape() {
   } catch (error) {
     console.error('Error toggling auto-scrape:', error);
   }
+}
+
+/**
+ * Handle bulk scrape - scrapes ALL results with infinite scroll
+ */
+async function handleBulkScrape() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    
+    if (!tab.url?.includes('google.com/maps')) {
+      alert('Please navigate to Google Maps first.');
+      return;
+    }
+    
+    // Show progress UI
+    elements.bulkProgress.style.display = 'block';
+    elements.bulkScrapeBtn.disabled = true;
+    elements.bulkText.textContent = 'Scraping...';
+    elements.progressBar.style.width = '0%';
+    elements.progressText.textContent = 'Starting bulk scrape...';
+    
+    // Start bulk scraping
+    const response = await chrome.tabs.sendMessage(tab.id, { 
+      type: 'START_BULK_SCRAPE'
+    });
+    
+    if (response.success) {
+      // Poll for progress
+      startProgressPolling(tab.id);
+    } else {
+      alert(response.message || 'Failed to start bulk scrape');
+      resetBulkUI();
+    }
+    
+  } catch (error) {
+    console.error('Error starting bulk scrape:', error);
+    alert('Error starting bulk scrape. Make sure you\'re on a Google Maps search results page.');
+    resetBulkUI();
+  }
+}
+
+/**
+ * Handle stop bulk scrape
+ */
+async function handleStopBulkScrape() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await chrome.tabs.sendMessage(tab.id, { type: 'STOP_BULK_SCRAPE' });
+    resetBulkUI();
+    showNotification('Bulk scrape stopped');
+  } catch (error) {
+    console.error('Error stopping bulk scrape:', error);
+  }
+}
+
+/**
+ * Start polling for bulk scrape progress
+ */
+function startProgressPolling(tabId) {
+  const pollInterval = setInterval(async () => {
+    try {
+      const response = await chrome.tabs.sendMessage(tabId, { 
+        type: 'GET_BULK_SCRAPE_PROGRESS' 
+      });
+      
+      if (response.isBulkScraping) {
+        // Update progress
+        elements.progressText.textContent = `Scraped ${response.scraped} places...`;
+        // Indeterminate progress (we don't know total until complete)
+        elements.progressBar.style.width = '100%';
+        elements.progressBar.style.animation = 'pulse 1.5s infinite';
+      } else if (response.isComplete) {
+        // Complete
+        clearInterval(pollInterval);
+        elements.progressText.textContent = `✅ Complete! Scraped ${response.total} places`;
+        elements.progressBar.style.width = '100%';
+        elements.progressBar.style.animation = 'none';
+        
+        // Reload data
+        await loadData();
+        
+        // Hide progress after delay
+        setTimeout(() => {
+          resetBulkUI();
+          showNotification(`🎉 Bulk scrape complete! ${response.total} places scraped`);
+        }, 3000);
+      }
+    } catch (error) {
+      console.error('Error polling progress:', error);
+      clearInterval(pollInterval);
+      resetBulkUI();
+    }
+  }, 1000);
+}
+
+/**
+ * Reset bulk scraping UI
+ */
+function resetBulkUI() {
+  elements.bulkProgress.style.display = 'none';
+  elements.bulkScrapeBtn.disabled = false;
+  elements.bulkText.textContent = 'Scrape All Results';
+  elements.progressBar.style.width = '0%';
 }
 
 /**
@@ -669,25 +794,67 @@ async function exportData(format) {
     : filteredPlaces;
   
   if (dataToExport.length === 0) {
-    alert('No data to export.');
+    alert('No data to export. Please scrape some data first.');
     return;
   }
   
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
   const filename = `gm-scraper-${timestamp}.${format}`;
   
+  console.log(`Exporting ${dataToExport.length} places as ${format.toUpperCase()}...`);
+  
   try {
-    await chrome.runtime.sendMessage({
+    const response = await chrome.runtime.sendMessage({
       type: format === 'csv' ? 'EXPORT_CSV' : 'EXPORT_JSON',
       data: dataToExport,
       filename
     });
     
-    console.log(`Exported ${dataToExport.length} places as ${format.toUpperCase()}`);
+    if (response && response.success) {
+      console.log(`✅ Successfully exported ${dataToExport.length} places as ${format.toUpperCase()}`);
+      // Show success message
+      showNotification(`✅ Exported ${dataToExport.length} places as ${format.toUpperCase()}`);
+    } else {
+      throw new Error(response?.error || 'Export failed');
+    }
   } catch (error) {
     console.error('Export error:', error);
-    alert('Export failed. Please try again.');
+    alert(`Export failed: ${error.message}. Check the console for details.`);
   }
+}
+
+/**
+ * Show notification message
+ */
+function showNotification(message) {
+  // Create notification element if it doesn't exist
+  let notification = document.getElementById('notification');
+  if (!notification) {
+    notification = document.createElement('div');
+    notification.id = 'notification';
+    notification.style.cssText = `
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: #4CAF50;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      z-index: 10000;
+      font-size: 14px;
+      animation: slideIn 0.3s ease-out;
+    `;
+    document.body.appendChild(notification);
+  }
+  
+  notification.textContent = message;
+  notification.style.display = 'block';
+  
+  // Hide after 3 seconds
+  setTimeout(() => {
+    notification.style.display = 'none';
+  }, 3000);
 }
 
 /**
