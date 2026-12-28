@@ -424,13 +424,13 @@ SOFTWARE.
 ### 📚 Documentation Guides
 
 - **[README.md](README.md)** - Complete feature overview and installation
-- **[QUICKSTART.md](docs/QUICKSTART.md)** - Get started in 5 minutes
-- **[INSTALLATION.md](docs/INSTALLATION.md)** - Detailed installation instructions
+- **[QUICKSTART.md](QUICKSTART.md)** - Get started in 5 minutes
+- **[INSTALLATION.md](INSTALLATION.md)** - Detailed installation instructions
 - **[FILTER_GUIDE.md](docs/FILTER_GUIDE.md)** - 🆕 Google Maps filter detection feature
 - **[FILTER_TESTING.md](docs/FILTER_TESTING.md)** - 🆕 Testing guide for filter validation
-- **[ROADMAP.md](docs/ROADMAP.md)** - Future features and development plan
-- **[CONTRIBUTING.md](docs/CONTRIBUTING.md)** - How to contribute to the project
-- **[CHECKLIST.md](docs/CHECKLIST.md)** - Development progress tracker
+- **[ROADMAP.md](ROADMAP.md)** - Future features and development plan
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** - How to contribute to the project
+- **[CHECKLIST.md](CHECKLIST.md)** - Development progress tracker
 
 ---
 
